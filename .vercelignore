@@ -1,0 +1,14 @@
+# Только фронтенд для Vercel
+bot.py
+requirements.txt
+start.bat
+swagging_gift.db
+.env
+.env.template
+.gitignore
+README.md
+README_VERCEL.md
+READ_ME_DEPLOY.md
+server/
+.venv/
+.vscode/
