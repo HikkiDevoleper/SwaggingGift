@@ -3,108 +3,79 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Swagging Gift</title>
-  
-  <!-- Telegram Web App SDK -->
+  <title>Swagging Gift Premium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  
-  <!-- Styles -->
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 
-  <!-- App Loader -->
+  <!-- Loading Screen -->
   <div class="loader" id="loader">
     <div class="loader-dot"></div>
     <span class="loader-text">SWAGGING GIFT</span>
   </div>
 
-  <div class="app" id="app" style="opacity:0; transition: opacity .4s ease;">
+  <div class="app" id="app" style="opacity:0;">
 
-    <!-- Header -->
     <header class="header">
       <h1>Swagging Gift</h1>
-      <div class="sub" id="header-sub">Призы от Telegram прямо в ваш профиль</div>
+      <div class="sub">Ultimate Roulette Experiences</div>
     </header>
 
-    <!-- Navigation -->
+    <!-- App Navigation -->
     <nav class="tabs">
-      <button class="tab active" onclick="showPage('roulette', this)">Рулетка</button>
-      <button class="tab" onclick="showPage('prizes', this)">Призы</button>
-      <button class="tab" onclick="showPage('inventory', this)">Багаж</button>
-      <button class="tab" onclick="showPage('profile', this)">Профиль</button>
+      <button class="tab active" onclick="showPage('roulette', this)">🎰 Играть</button>
+      <button class="tab" onclick="showPage('inventory', this)">🎒 Багаж</button>
+      <button class="tab" onclick="showPage('profile', this)">👤 Профиль</button>
+      <button class="tab" onclick="showPage('prizes', this)">💎 Шансы</button>
     </nav>
 
-    <!-- Page: Roulette -->
-    <section class="page active" id="page-roulette">
-      <div class="roulette-wrap">
-        
+    <!-- Main View -->
+    <main style="flex:1; overflow:hidden; position:relative;">
+      
+      <!-- Page: Roulette -->
+      <section class="page active" id="page-roulette">
         <div class="slots-container">
-          <div class="slots-title">Super Slots 777</div>
+          <div class="slots-title">Super Slots • Mega Prize</div>
           <div class="slots-row" id="slots-row">
-            <div class="slot" id="slot-0">🎁</div>
-            <div class="slot" id="slot-1">🎁</div>
+            <div class="slot">🎁</div>
+            <div class="slot">🎁</div>
             <div class="slot center" id="slot-2">🎰</div>
-            <div class="slot" id="slot-3">🎁</div>
-            <div class="slot" id="slot-4">🎁</div>
+            <div class="slot">🎁</div>
+            <div class="slot">🎁</div>
           </div>
-          
           <div class="spin-progress" id="spin-progress">
             <div class="spin-progress-fill" id="spin-progress-fill"></div>
           </div>
-          <div class="spin-phase" id="spin-phase"></div>
         </div>
 
-        <!-- Result Display -->
         <article class="result-card" id="result-card"></article>
 
-        <!-- Action Buttons -->
-        <button class="spin-btn" id="spin-btn" onclick="handleSpin()">
-          Крутить — <span id="spin-cost-label">...</span>
-        </button>
-
-        <button class="spin-btn free-btn" id="free-spin-btn" onclick="handleFreeSpin()" style="display:none">
-          Получить бесплатный спин
-        </button>
-
-      </div>
-    </section>
-
-    <!-- Page: Prizes -->
-    <section class="page" id="page-prizes">
-      <div style="padding:16px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; flex:1">
-        <div class="section">
-          <div class="section-title">Вероятности выигрыша</div>
-          <div id="prizes-list"></div>
+        <div class="action-area">
+          <button class="spin-btn" id="spin-btn" onclick="handleSpin()">
+            Крутить <span class="btn-price">— <span id="spin-cost-label">...</span></span>
+          </button>
+          <button class="spin-btn free-btn" id="free-spin-btn" onclick="handleFreeSpin()" style="display:none">
+            🎁 Получить бесплатный спин
+          </button>
         </div>
-        
-        <div class="section">
-          <div class="section-title">Информация о доставке</div>
-          <div class="row-item">
-            <span class="label" style="font-size:12px; line-height:1.6; color:var(--muted)">
-              Все выигранные подарки отправляются автоматически через Telegram API. 
-              Статус доставки можно проверить в боте. 
-              Обычно подарки поступают в течение 10 минут.
-            </span>
-          </div>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Page: Inventory -->
-    <section class="page" id="page-inventory">
-      <div class="inventory-wrap" id="inventory-list"></div>
-    </section>
+      <!-- Page: Inventory -->
+      <section class="page" id="page-inventory">
+        <div class="inventory-wrap" id="inventory-list"></div>
+      </section>
 
-    <!-- Page: Profile -->
-    <section class="page" id="page-profile">
-      <div class="profile-wrap">
+      <!-- Page: Profile -->
+      <section class="page" id="page-profile">
         <div class="profile-header">
           <div class="profile-avatar" id="profile-avatar">?</div>
           <div class="profile-name" id="profile-name">Загрузка...</div>
           <div class="profile-rank" id="profile-rank">Новичок</div>
         </div>
-
         <div class="stats-grid">
           <div class="stat-card">
             <div class="stat-value" id="stat-spins">0</div>
@@ -115,30 +86,41 @@
             <div class="stat-label">Побед</div>
           </div>
           <div class="stat-card">
-            <div class="stat-value" id="stat-rate">0%</div>
-            <div class="stat-label">Успех</div>
+            <div class="stat-value" id="stat-stars">0</div>
+            <div class="stat-label">Stars</div>
           </div>
         </div>
-
         <div class="section">
-          <div class="section-title">История аккаунта</div>
+          <div class="section-title">Информация</div>
           <div class="row-item">
-            <span class="label">Потрачено Stars</span>
-            <span class="value" id="stat-stars">0 ⭐</span>
-          </div>
-          <div class="row-item">
-            <span class="label">Зарегистрирован</span>
+            <span class="label">Стаж в игре</span>
             <span class="value" id="stat-joined">—</span>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <!-- Page: Prizes -->
+      <section class="page" id="page-prizes">
+        <div class="section">
+          <div class="section-title">Вероятности</div>
+          <div id="prizes-list"></div>
+        </div>
+        <div class="section">
+          <div class="section-title">FAQ</div>
+          <div class="row-item">
+            <span class="label" style="font-size:12px; line-height:1.6; padding-right:10px">
+              Выигрыши отправляются ботом автоматически. Если подарок не пришел в течение часа — свяжитесь с поддержкой.
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </main>
 
   </div>
 
   <div class="toast" id="toast"></div>
 
-  <!-- Scripts -->
   <script src="assets/js/prizes.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
