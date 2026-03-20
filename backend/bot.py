@@ -116,6 +116,32 @@ async def cb_own_gift_ids(cb: CallbackQuery):
     populate_gift_ids.trigger()
     await cb.answer("Запущено в Workflows!", show_alert=True)
 
+@dp.message(Command("broadcast"))
+async def cmd_broadcast(msg: Message):
+    if not is_owner(msg.from_user.id): return
+    text = msg.text.split(maxsplit=1)[1] if len(msg.text.split()) > 1 else ""
+    if text:
+        from workflows_app.tasks import broadcast
+        broadcast.trigger(text=text)
+        await msg.answer("📢 Рассылка запущена в Render Workflows.")
+    else:
+        await msg.answer("Укажите текст рассылки: /broadcast <текст>")
+
+@dp.message(Command("refund"))
+async def cmd_refund(msg: Message, db: Database):
+    if not is_owner(msg.from_user.id): return
+    charge_id = msg.text.split(maxsplit=1)[1] if len(msg.text.split()) > 1 else ""
+    if charge_id:
+        payment = await db.get_payment(charge_id)
+        if payment and not payment.get('refunded'):
+            from workflows_app.tasks import refund_payment
+            refund_payment.trigger(user_id=payment['user_id'], charge_id=charge_id)
+            await msg.answer("⏳ Возврат поставлен в очередь (Workflows).")
+        else:
+            await msg.answer("Платёж не найден или уже возвращён.")
+    else:
+        await msg.answer("Укажите charge_id: /refund <charge_id>")
+
 def setup_dispatcher() -> Dispatcher:
     # Any extra setups
     return dp
