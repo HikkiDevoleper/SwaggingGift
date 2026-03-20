@@ -1,45 +1,10 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-env/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-.venv
-venv/
-ENV/
-
-# Database
-*.db
-*.sqlite3
-
-# Environments
+# Git rules
 .env
-
-# IDEs
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-.vercel
-.env*.local
+.venv
+__pycache__/
+*.pyc
+swagging_gift.db
+mini_app/node_modules/
+package-lock.json
+package.json
+gift_ids.json

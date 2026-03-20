@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: swagging-gift-bot
+    env: python
+    buildCommand: "pip install -r requirements.txt && cd mini_app && npm install && npm run build"
+    startCommand: "python run.py"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false # Укажите свой токен в Dashboard Render
+      - key: MINI_APP_URL
+        value: "https://swagging-gift.onrender.com"
+
+  - type: worker
+    name: swagging-gift-workflow
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python run.py workflow"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
