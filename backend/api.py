@@ -97,7 +97,10 @@ async def handle_api_spin(request: web.Request):
 # Setup app function
 def setup_routes(app: web.Application):
     app.add_routes(routes)
-    # Serve dist folder statically
     dist_path = Path(__file__).parent.parent / 'mini_app' / 'dist'
-    if dist_path.exists():
-        app.router.add_static('/', path=dist_path, name='mini_app_static')
+    if (dist_path / 'assets').exists():
+        app.router.add_static('/assets', path=dist_path / 'assets', name='assets')
+    if (dist_path / 'favicon.svg').exists():
+        app.router.add_route('GET', '/favicon.svg', lambda r: web.FileResponse(dist_path / 'favicon.svg'))
+    if (dist_path / 'icons.svg').exists():
+        app.router.add_route('GET', '/icons.svg', lambda r: web.FileResponse(dist_path / 'icons.svg'))
