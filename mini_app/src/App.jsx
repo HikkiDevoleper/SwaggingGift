@@ -1,13 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
-import { Award, Star, Settings, ChevronRight } from 'lucide-react';
+import { Award, Star, Settings, ChevronRight, Zap, Trophy, History, Wallet } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { io } from 'socket.io-client';
+import { clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs) {
+  return twMerge(clsx(inputs));
+}
 
 const EMOJIS = ['🌹', '💐', '🎂', '🧸', '❤️', '🏆', '💎', '💀'];
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 24 } }
-};
+const springConfig = { type: 'spring', stiffness: 300, damping: 24 };
 
 const modalVariants = {
   hidden: { opacity: 0, scale: 0.8, y: 50 },
@@ -91,7 +95,8 @@ export default function App() {
   const [spinCost, setSpinCost] = useState(15);
   const [isOwner, setIsOwner] = useState(false);
   const [isFree, setIsFree] = useState(false);
-  const [isSpinning, setIsSpinning] = useState(false);
+  const [socket, setSocket] = useState(null);const [isSpinning, setIsSpinning] = useState(false);
+  
   const [winPrize, setWinPrize] = useState(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [checkingPayment, setCheckingPayment] = useState(false);
@@ -104,8 +109,28 @@ export default function App() {
     if (tg) {
       tg.expand();
       tg.ready();
+      tg.headerColor = '#09090b';
+      tg.backgroundColor = '#09090b';
     }
+    
     const initData = tg?.initData || "";
+    const newSocket = io(window.location.origin);
+    
+    newSocket.on('connect', () => {
+      newSocket.emit('authenticate', { initData });
+    });
+
+    newSocket.on('user_update', (data) => {
+      setUser(prev => ({ ...prev, ...data }));
+    });
+
+    newSocket.on('new_win', (prize) => {
+      if (!isSpinning) {
+        animateSpin(prize, initData);
+      }
+    });
+
+    setSocket(newSocket);
     
     if (!initData) {
       setIsLoaded(true);
@@ -175,12 +200,17 @@ export default function App() {
   };
 
   const animateSpin = async (prize, initData) => {
+    if (isSpinning) return;
+    setIsSpinning(true);
     const targetIndex = 50;
     const track = trackRef.current;
     
     track.style.transition = 'none';
     track.style.transform = `translateX(0px)`;
     track.children[targetIndex].innerText = prize.emoji;
+    
+    // Add a glow effect during rotation
+    track.parentElement.classList.add('roulette-spinning');
     
     await new Promise(r => requestAnimationFrame(r));
     
@@ -203,6 +233,7 @@ export default function App() {
     tick();
 
     setTimeout(() => {
+      track.parentElement.classList.remove('roulette-spinning');
       if(tg?.HapticFeedback) {
         tg.HapticFeedback.notificationOccurred(prize.type !== 'nothing' ? 'success' : 'warning');
       }

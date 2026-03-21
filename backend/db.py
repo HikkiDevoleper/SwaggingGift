@@ -1,13 +1,14 @@
 import aiosqlite
+import logging
 from datetime import datetime
 from typing import Optional, Dict, List
-import logging
+from pathlib import Path
 
 log = logging.getLogger("db")
 
 class Database:
-    def __init__(self, path: str):
-        self.path = path
+    def __init__(self, path: Path):
+        self.path = str(path)
 
     async def setup(self) -> None:
         async with aiosqlite.connect(self.path) as db:
@@ -44,6 +45,8 @@ class Database:
                 );
             """)
             await db.commit()
+            
+            # Миграции
             for table, col, dfn in [
                 ("users", "stars_spent", "INTEGER DEFAULT 0"),
                 ("users", "is_banned",   "INTEGER DEFAULT 0"),
@@ -95,12 +98,17 @@ class Database:
                           stars: int = 0, charge_id: str = "") -> None:
         won = prize["type"] != "nothing"
         async with aiosqlite.connect(self.path) as db:
-            await db.execute("UPDATE users SET spins=spins+1, stars_spent=stars_spent+? WHERE user_id=?", (stars, uid))
+            await db.execute(
+                "UPDATE users SET spins=spins+1, stars_spent=stars_spent+? WHERE user_id=?",
+                (stars, uid)
+            )
             if won:
                 await db.execute("UPDATE users SET wins=wins+1 WHERE user_id=?", (uid,))
                 await db.execute(
-                    "INSERT INTO prizes (user_id,prize_key,prize_name,rarity,is_demo,is_free,won_at) VALUES (?,?,?,?,?,?,?)",
-                    (uid, prize["key"], prize["name"], prize["rarity"], int(is_demo), int(is_free), datetime.now().isoformat())
+                    "INSERT INTO prizes (user_id,prize_key,prize_name,rarity,is_demo,is_free,won_at) "
+                    "VALUES (?,?,?,?,?,?,?)",
+                    (uid, prize["key"], prize["name"], prize["rarity"],
+                     int(is_demo), int(is_free), datetime.now().isoformat())
                 )
             if charge_id:
                 await db.execute(
@@ -112,31 +120,15 @@ class Database:
     async def get_prizes(self, uid: int, limit: int = 20) -> List[Dict]:
         async with aiosqlite.connect(self.path) as db:
             async with db.execute(
-                "SELECT prize_key,prize_name,rarity,is_demo,is_free,won_at FROM prizes "
+                "SELECT prize_name,rarity,is_demo,is_free,won_at FROM prizes "
                 "WHERE user_id=? ORDER BY won_at DESC LIMIT ?", (uid, limit)
             ) as cur:
-                return [{"prize_key": r[0], "name": r[1], "rarity": r[2], "demo": bool(r[3]), "free": bool(r[4]), "date": r[5][5:16].replace("T", " ")} for r in await cur.fetchall()]
-
-    async def total_users(self) -> int:
-        async with aiosqlite.connect(self.path) as db:
-            async with db.execute("SELECT COUNT(*) FROM users") as cur:
-                return int((await cur.fetchone())[0])
-
-    async def total_spins(self) -> int:
-        async with aiosqlite.connect(self.path) as db:
-            async with db.execute("SELECT COALESCE(SUM(spins),0) FROM users") as cur:
-                return int((await cur.fetchone())[0])
-
-    async def wins_today(self) -> int:
-        today = datetime.now().strftime("%Y-%m-%d")
-        async with aiosqlite.connect(self.path) as db:
-            async with db.execute("SELECT COUNT(*) FROM prizes WHERE won_at LIKE ? AND is_demo=0", (f"{today}%",)) as cur:
-                return int((await cur.fetchone())[0])
-
-    async def total_stars(self) -> int:
-        async with aiosqlite.connect(self.path) as db:
-            async with db.execute("SELECT COALESCE(SUM(amount),0) FROM payments WHERE refunded=0") as cur:
-                return int((await cur.fetchone())[0])
+                return [
+                    {"name": r[0], "rarity": r[1],
+                     "demo": bool(r[2]), "free": bool(r[3]),
+                     "date": r[4][5:16].replace("T", " ")}
+                    for r in await cur.fetchall()
+                ]
 
     async def get_payment(self, charge_id: str) -> Optional[Dict]:
         async with aiosqlite.connect(self.path) as db:
@@ -147,19 +139,47 @@ class Database:
 
     async def mark_refunded(self, charge_id: str) -> bool:
         async with aiosqlite.connect(self.path) as db:
-            cur = await db.execute("UPDATE payments SET refunded=1 WHERE charge_id=? AND refunded=0", (charge_id,))
+            cur = await db.execute(
+                "UPDATE payments SET refunded=1 WHERE charge_id=? AND refunded=0", (charge_id,)
+            )
             await db.commit()
             return cur.rowcount > 0
 
-    async def all_user_ids(self) -> List[int]:
+    async def total_stars(self) -> int:
         async with aiosqlite.connect(self.path) as db:
-            async with db.execute("SELECT user_id FROM users WHERE is_banned=0") as cur:
-                return [r[0] for r in await cur.fetchall()]
+            async with db.execute(
+                "SELECT COALESCE(SUM(amount),0) FROM payments WHERE refunded=0"
+            ) as cur:
+                row = await cur.fetchone()
+                return int(row[0]) if row else 0
+
+    async def total_users(self) -> int:
+        async with aiosqlite.connect(self.path) as db:
+            async with db.execute("SELECT COUNT(*) FROM users") as cur:
+                row = await cur.fetchone()
+                return int(row[0]) if row else 0
+
+    async def total_spins(self) -> int:
+        async with aiosqlite.connect(self.path) as db:
+            async with db.execute("SELECT COALESCE(SUM(spins),0) FROM users") as cur:
+                row = await cur.fetchone()
+                return int(row[0]) if row else 0
+
+    async def wins_today(self) -> int:
+        today = datetime.now().strftime("%Y-%m-%d")
+        async with aiosqlite.connect(self.path) as db:
+            async with db.execute(
+                "SELECT COUNT(*) FROM prizes WHERE won_at LIKE ? AND is_demo=0", (f"{today}%",)
+            ) as cur:
+                row = await cur.fetchone()
+                return int(row[0]) if row else 0
 
     async def leaderboard(self, limit: int = 10) -> List[Dict]:
         async with aiosqlite.connect(self.path) as db:
             db.row_factory = aiosqlite.Row
-            async with db.execute("SELECT * FROM users WHERE is_banned=0 ORDER BY wins DESC LIMIT ?", (limit,)) as cur:
+            async with db.execute(
+                "SELECT * FROM users WHERE is_banned=0 ORDER BY wins DESC LIMIT ?", (limit,)
+            ) as cur:
                 return [dict(r) for r in await cur.fetchall()]
 
     async def get_users_list(self, limit: int = 10, offset: int = 0) -> List[Dict]:
@@ -180,3 +200,8 @@ class Database:
                 "ORDER BY p.paid_at DESC LIMIT ?", (limit,)
             ) as cur:
                 return [dict(r) for r in await cur.fetchall()]
+
+    async def all_user_ids(self) -> List[int]:
+        async with aiosqlite.connect(self.path) as db:
+            async with db.execute("SELECT user_id FROM users WHERE is_banned=0") as cur:
+                return [r[0] for r in await cur.fetchall()]
