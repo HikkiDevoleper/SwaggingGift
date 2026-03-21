@@ -10,7 +10,7 @@ OWNER_ID       = 7969551121
 OWNER_USERNAME = "fuckswagging"
 
 # Использовать публичный HTTPS URL для Mini App на проде
-MINI_APP_URL   = os.getenv("MINI_APP_URL", "https://swagging-gift.onrender.com")
+MINI_APP_URL   = os.getenv("MINI_APP_URL", "https://swagginggift-production.up.railway.app/")
 
 class GlobalState:
     DEMO_MODE: bool = False
