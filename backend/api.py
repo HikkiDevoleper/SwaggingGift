@@ -15,15 +15,20 @@ from .db import Database
 # We will need the bot instance to create invoice links. Best passed via app context.
 
 def validate_webapp_data(init_data: str) -> Optional[int]:
-    if not init_data or init_data == "placeholder": return OWNER_ID
+    if not init_data:
+        return None
+    if init_data == "placeholder":
+        return OWNER_ID  # Only for local testing
     try:
         parsed_data = dict(parse_qsl(init_data))
-        if 'hash' not in parsed_data: return None
+        if 'hash' not in parsed_data:
+            return None
         hash_val = parsed_data.pop('hash')
         data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed_data.items()))
         secret_key = hmac.new(b"WebAppData", TOKEN.encode(), hashlib.sha256).digest()
         calculated_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
-        if calculated_hash != hash_val: return None
+        if calculated_hash != hash_val:
+            return None
         user = json.loads(parsed_data.get('user', '{}'))
         return user.get('id')
     except Exception:

@@ -105,7 +105,12 @@ export default function App() {
       tg.expand();
       tg.ready();
     }
-    const initData = tg?.initData || "placeholder";
+    const initData = tg?.initData || "";
+    
+    if (!initData) {
+      setIsLoaded(true);
+      return;
+    }
     
     const track = trackRef.current;
     if (track) {
@@ -210,10 +215,13 @@ export default function App() {
   const spin = async () => {
     if (isSpinning || checkingPayment) return;
     
-    setIsSpinning(true);
-    if(tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-
-    const initData = tg?.initData || "placeholder";
+    const initData = tg?.initData || "";
+    if (!initData) {
+      if (tg?.showAlert) {
+        tg.showAlert('Ошибка: Mini App не инициализирован');
+      }
+      return;
+    }
 
     try {
       const res = await fetch('/api/spin', {
