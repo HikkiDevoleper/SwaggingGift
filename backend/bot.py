@@ -25,8 +25,6 @@ TOTAL_WEIGHT = sum(p["weight"] for p in PRIZES)
 
 log = logging.getLogger("bot")
 
-# We import bot and dp
-from .main_instances import bot, dp # Wait, I didn't create main_instances.
 # Let's define them here and export
 bot = Bot(token=TOKEN, default=types.DefaultBotProperties(parse_mode="HTML"))
 dp = Dispatcher()
