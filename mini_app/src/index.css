@@ -2,25 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    background-color: var(--tg-theme-bg-color, #09090b); /* Dark zinc background */
+    color: var(--tg-theme-text-color, #ffffff);
+    overflow-x: hidden;
+    touch-action: pan-y; /* Fix pull-to-refresh issues on telegram */
+  }
+}
+
 @layer utilities {
-  .glass-effect {
-    background: rgba(255, 255, 255, 0.05);
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+  }
+  
+  .glass-card {
+    background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
-  .btn-gradient {
-    background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%);
-    transition: all 0.2s ease;
+  .text-gradient {
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
-  
-  .btn-gradient:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
-  }
-  
-  .btn-gradient:active {
-    transform: translateY(0);
-  }
+}
+
+.roulette-container {
+  box-shadow: inset 0 0 50px rgba(0,0,0,1), 0 0 0 1px rgba(255,255,255,0.05);
+  background: #000000;
+}
+
+.glow-btn-primary {
+  background: linear-gradient(135deg, #FF1F71 0%, #FF8A00 100%);
+  position: relative;
+  z-index: 1;
+}
+.glow-btn-primary::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #FF1F71 0%, #FF8A00 100%);
+  filter: blur(12px);
+  opacity: 0.6;
+  z-index: -1;
+  transition: opacity 0.3s ease;
+}
+.glow-btn-primary:hover::before {
+  opacity: 1;
+  filter: blur(16px);
+}
+.glow-btn-primary:active {
+  transform: scale(0.96);
+}
+
+.glow-btn-disabled {
+  background: #2a2a35;
+  color: #6a6a7c;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Custom continuous glowing animation */
+@keyframes breathing-glow {
+  0%, 100% { box-shadow: 0 0 15px rgba(255, 31, 113, 0.3); }
+  50% { box-shadow: 0 0 30px rgba(255, 31, 113, 0.6); }
+}
+
+.animate-breathing {
+  animation: breathing-glow 3s infinite ease-in-out;
 }
