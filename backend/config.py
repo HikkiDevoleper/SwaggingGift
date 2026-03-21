@@ -3,9 +3,12 @@ from pathlib import Path
 
 TOKEN          = os.getenv("TELEGRAM_BOT_TOKEN", "8706094547:AAHJSLk2YrdM75CyTYKzwgIzYaUz19cP-ZE")
 TG_API_BASE    = f"https://api.telegram.org/bot{TOKEN}"
-DB_PATH        = Path(__file__).parent.parent / "swagging_gift.db"
 
-SPIN_COST      = 15
+# Railway uses ephemeral filesystem - use volume mount or PostgreSQL
+# For now keep SQLite but warn about data loss on redeploy
+DB_PATH        = Path(os.getenv("DB_PATH", str(Path(__file__).parent.parent / "swagging_gift.db")))
+
+SPIN_COST      = 15  # Can be changed via /setcost command
 OWNER_ID       = 7969551121
 OWNER_USERNAME = "fuckswagging"
 

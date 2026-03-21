@@ -1,4 +1,5 @@
 import sys
+import os
 import asyncio
 import logging
 import json
@@ -40,9 +41,11 @@ async def async_main():
     
     runner = web.AppRunner(app)
     await runner.setup()
-    site = web.TCPSite(runner, '0.0.0.0', 8080)
+    # Railway provides PORT env variable
+    port = int(os.getenv('PORT', 8080))
+    site = web.TCPSite(runner, '0.0.0.0', port)
     await site.start()
-    log.info("Aiohttp web API running on http://0.0.0.0:8080")
+    log.info(f"Aiohttp web API running on http://0.0.0.0:{port}")
 
     dp = setup_dispatcher()
     log.info("Aiogram polling started.")

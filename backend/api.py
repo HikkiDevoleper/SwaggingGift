@@ -57,14 +57,27 @@ async def handle_user_me(request: web.Request):
         await db.ensure_user(uid, "", "Player")
         user = await db.get_user(uid)
     
-    items = await db.get_prizes(uid, 10)
-    inventory = [{"emoji": p.get("emoji", "🎁"), "name": p["name"], "rarity": p["rarity"], "date": p["date"]} for p in items]
+    items = await db.get_prizes(uid, 20)
+    
+    # Map prize keys to emojis from PRIZES config
+    prize_map = {p["key"]: p for p in PRIZES}
+    inventory = []
+    for item in items:
+        prize_key = item.get("prize_key", "")
+        prize_info = prize_map.get(prize_key, {})
+        inventory.append({
+            "emoji": prize_info.get("emoji", "🎁"),
+            "name": item["name"],
+            "rarity": item["rarity"],
+            "date": item["date"]
+        })
     
     return web.json_response({
         "user": dict(user) if user else {},
         "inventory": inventory,
         "is_owner": uid == OWNER_ID,
-        "spin_cost": SPIN_COST
+        "spin_cost": SPIN_COST,
+        "is_free": spin_is_free(uid)
     })
 
 @routes.post('/api/spin')
@@ -75,20 +88,33 @@ async def handle_api_spin(request: web.Request):
     bot = request.app['bot']
     db: Database = request.app['db']
     
-    if paid_spins.get(uid):
+    # Check if user has pending paid spin
+    if uid in paid_spins and len(paid_spins[uid]) > 0:
         winner = paid_spins[uid].pop(0)
+        if len(paid_spins[uid]) == 0:
+            del paid_spins[uid]
         return web.json_response({"prize": winner, "paid": True})
         
+    # Free spin logic
     if spin_is_free(uid):
         winner = pick_prize()
         await db.record_spin(uid, winner, is_demo=global_state.DEMO_MODE, is_free=True)
-        # Would trigger send_gift workflow here if needed, but we keep it decoupled.
+        
+        # Send gift if won and gifts enabled
+        if winner["type"] != "nothing" and global_state.SEND_GIFTS and winner.get("gift_id"):
+            try:
+                from workflows_app.tasks import send_gift
+                send_gift.trigger(user_id=uid, gift_id=winner["gift_id"], text="Ваш приз из Swagging Gift!")
+            except Exception as e:
+                print(f"Failed to trigger send_gift: {e}")
+        
         return web.json_response({"prize": winner, "paid": False})
         
+    # Paid spin - create invoice
     link = await bot.create_invoice_link(
         title="Swagging Gift — спин",
         description="Один спин — шанс выиграть Telegram-подарок 🎁",
-        payload=f"sg_spin_{asyncio.get_event_loop().time()}",
+        payload=f"sg_spin_{int(asyncio.get_event_loop().time() * 1000)}",
         currency="XTR",
         prices=[LabeledPrice(label="Прокрутка", amount=SPIN_COST)],
     )

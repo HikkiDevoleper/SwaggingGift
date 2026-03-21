@@ -66,20 +66,29 @@ async def on_paid(msg: Message, db: Database):
     winner = pick_prize()
     await db.record_spin(uid, winner, is_demo=False, is_free=False, stars=stars, charge_id=charge_id)
     
-    # Store for Mini App
+    # Store for Mini App to pick up
     if uid not in paid_spins:
         paid_spins[uid] = []
     paid_spins[uid].append(winner)
     
-    # Normally we would trigger send_gift workflow here via Workflows SDK.
-    # To keep bot.py light we'd import trigger from workflows.
-    # We will let the background task handle this if needed, or trigger here directly.
-    from workflows_app.tasks import send_gift
+    # Send gift if won
     won = winner["type"] != "nothing"
     if won and global_state.SEND_GIFTS and winner.get("gift_id"):
-        send_gift.trigger(user_id=uid, gift_id=winner.get("gift_id"), text="Ваш приз из Swagging Gift!")
+        try:
+            from workflows_app.tasks import send_gift
+            send_gift.trigger(user_id=uid, gift_id=winner.get("gift_id"), text="Ваш приз из Swagging Gift!")
+        except Exception as e:
+            import logging
+            logging.error(f"Failed to trigger send_gift: {e}")
         
-    await bot.send_message(uid, f"Платёж успешен. (Слот: {winner['emoji']})\nЗайдите в Mini App чтобы увидеть анимацию!", reply_markup=kb_main(uid))
+    # Notify user
+    text = f"✅ Платёж успешен!\n\n{winner['emoji']} <b>{winner['name']}</b>\n\n"
+    if won:
+        text += "Поздравляем с выигрышем! 🎉\nОткройте Mini App чтобы увидеть анимацию."
+    else:
+        text += "В этот раз не повезло. Попробуйте ещё раз!"
+    
+    await bot.send_message(uid, text, reply_markup=kb_main(uid), parse_mode="HTML")
 
 # Owner Panel 
 def kb_owner() -> types.InlineKeyboardMarkup:

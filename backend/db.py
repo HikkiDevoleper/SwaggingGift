@@ -112,10 +112,10 @@ class Database:
     async def get_prizes(self, uid: int, limit: int = 20) -> List[Dict]:
         async with aiosqlite.connect(self.path) as db:
             async with db.execute(
-                "SELECT prize_name,rarity,is_demo,is_free,won_at FROM prizes "
+                "SELECT prize_key,prize_name,rarity,is_demo,is_free,won_at FROM prizes "
                 "WHERE user_id=? ORDER BY won_at DESC LIMIT ?", (uid, limit)
             ) as cur:
-                return [{"name": r[0], "rarity": r[1], "demo": bool(r[2]), "free": bool(r[3]), "date": r[4][5:16].replace("T", " ")} for r in await cur.fetchall()]
+                return [{"prize_key": r[0], "name": r[1], "rarity": r[2], "demo": bool(r[3]), "free": bool(r[4]), "date": r[5][5:16].replace("T", " ")} for r in await cur.fetchall()]
 
     async def total_users(self) -> int:
         async with aiosqlite.connect(self.path) as db:
