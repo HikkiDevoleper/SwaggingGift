@@ -72,8 +72,20 @@ async def handle_user_me(request: web.Request):
             "date": item["date"]
         })
     
+    user_data = {
+        "user_id": user.get("user_id", uid),
+        "username": user.get("username", ""),
+        "first_name": user.get("first_name", "Player"),
+        "spins": user.get("spins", 0),
+        "wins": user.get("wins", 0),
+        "stars_spent": user.get("stars_spent", 0),
+        "is_banned": user.get("is_banned", 0),
+        "free_used": user.get("free_used", 0),
+        "joined_at": user.get("joined_at", "")
+    }
+    
     return web.json_response({
-        "user": dict(user) if user else {},
+        "user": user_data,
         "inventory": inventory,
         "is_owner": uid == OWNER_ID,
         "spin_cost": SPIN_COST,

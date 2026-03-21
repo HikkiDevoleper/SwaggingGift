@@ -133,6 +133,11 @@ class Database:
             async with db.execute("SELECT COUNT(*) FROM prizes WHERE won_at LIKE ? AND is_demo=0", (f"{today}%",)) as cur:
                 return int((await cur.fetchone())[0])
 
+    async def total_stars(self) -> int:
+        async with aiosqlite.connect(self.path) as db:
+            async with db.execute("SELECT COALESCE(SUM(amount),0) FROM payments WHERE refunded=0") as cur:
+                return int((await cur.fetchone())[0])
+
     async def get_payment(self, charge_id: str) -> Optional[Dict]:
         async with aiosqlite.connect(self.path) as db:
             db.row_factory = aiosqlite.Row
