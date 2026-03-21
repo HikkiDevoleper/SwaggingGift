@@ -87,7 +87,7 @@ export default function App() {
       });
       const data = await res.json();
       
-      if (!res.ok && data.invoiceLink) {
+      if (data.invoiceLink) {
         tg.openInvoice(data.invoiceLink, async (status) => {
           if (status === 'paid') {
             setTimeout(spin, 1200); // 1.2s buffer for webhook to save
@@ -98,7 +98,7 @@ export default function App() {
         return;
       }
       
-      if (!res.ok) {
+      if (data.error) {
         tg?.showAlert(data.error || "Ошибка");
         setIsSpinning(false);
         return;
